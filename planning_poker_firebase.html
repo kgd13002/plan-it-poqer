@@ -1,0 +1,1417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Planning Poker</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            color: #e0e0e0;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        /* Setup Page */
+        .setup-page {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 80vh;
+        }
+        
+        .setup-box {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 40px;
+            border-radius: 15px;
+            max-width: 600px;
+            width: 100%;
+            border: 2px solid rgba(102, 126, 234, 0.3);
+        }
+        
+        .setup-box h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+        }
+        
+        .setup-box p {
+            color: #a0a0a0;
+            margin-bottom: 15px;
+            line-height: 1.6;
+        }
+        
+        .setup-box code {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 2px 6px;
+            border-radius: 3px;
+            color: #4fc3f7;
+        }
+        
+        .config-form {
+            margin-top: 20px;
+        }
+        
+        .config-form textarea {
+            width: 100%;
+            height: 150px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            color: white;
+            padding: 15px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            resize: vertical;
+        }
+        
+        .config-form textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        /* Landing Page */
+        .landing {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 80vh;
+        }
+        
+        .landing.active {
+            display: flex;
+        }
+        
+        .landing h1 {
+            font-size: 3em;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .landing p {
+            color: #a0a0a0;
+            margin-bottom: 40px;
+        }
+        
+        .landing-buttons {
+            display: flex;
+            gap: 20px;
+        }
+        
+        .btn {
+            padding: 15px 40px;
+            font-size: 1.1em;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+        }
+        
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+        
+        .btn-small {
+            padding: 8px 16px;
+            font-size: 0.9em;
+        }
+        
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+        
+        .modal.active {
+            display: flex;
+        }
+        
+        .modal-content {
+            background: #1a1a2e;
+            padding: 40px;
+            border-radius: 15px;
+            max-width: 500px;
+            width: 90%;
+            border: 2px solid rgba(102, 126, 234, 0.3);
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        
+        .modal-content h2 {
+            margin-bottom: 20px;
+            color: #667eea;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #a0a0a0;
+        }
+        
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            color: white;
+            font-size: 1em;
+        }
+        
+        .form-group input:focus, .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .qr-code-container {
+            text-align: center;
+            margin-top: 20px;
+            padding: 20px;
+            background: white;
+            border-radius: 10px;
+        }
+        
+        .qr-code-container canvas {
+            margin: 0 auto;
+            display: block;
+        }
+        
+        .share-url {
+            margin-top: 15px;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.1);
+            border-radius: 5px;
+            word-break: break-all;
+            font-size: 0.9em;
+            color: #333;
+        }
+        
+        /* Main Game Interface */
+        .game-container {
+            display: none;
+        }
+        
+        .game-container.active {
+            display: block;
+        }
+        
+        .header {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        
+        .session-info {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+        
+        .session-code {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 1.2em;
+        }
+        
+        .facilitator-badge {
+            background: rgba(255, 215, 0, 0.2);
+            color: #ffd700;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            border: 1px solid #ffd700;
+        }
+        
+        .settings-controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        
+        /* Story Display */
+        .story-section {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 30px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        
+        .story-number {
+            color: #667eea;
+            font-size: 1.2em;
+            font-weight: 600;
+            margin-bottom: 15px;
+        }
+        
+        .story-text {
+            font-size: 1.5em;
+            color: white;
+            margin-bottom: 20px;
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .timer-display {
+            font-size: 2em;
+            font-weight: 600;
+            color: #667eea;
+            margin: 10px 0;
+        }
+        
+        .timer-display.warning {
+            color: #ff6b6b;
+            animation: pulse 1s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        /* Voting Cards */
+        .voting-section {
+            margin-bottom: 30px;
+        }
+        
+        .voting-section h3 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #a0a0a0;
+        }
+        
+        .cards-container {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        
+        .card {
+            width: 80px;
+            height: 110px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 3px solid rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            color: white;
+        }
+        
+        .card:hover {
+            background: rgba(102, 126, 234, 0.2);
+            border-color: #667eea;
+            transform: translateY(-5px);
+        }
+        
+        .card.selected {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-color: #764ba2;
+            transform: scale(1.1) translateY(-5px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+        }
+        
+        .card.disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+        
+        /* Participants */
+        .participants-section {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+        }
+        
+        .participants-section h3 {
+            margin-bottom: 15px;
+            color: #667eea;
+        }
+        
+        .participants-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 15px;
+        }
+        
+        .participant {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 15px;
+            border-radius: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 2px solid transparent;
+        }
+        
+        .participant.voted {
+            border-color: rgba(102, 126, 234, 0.5);
+        }
+        
+        .participant-name {
+            font-weight: 600;
+        }
+        
+        .vote-status {
+            font-size: 0.9em;
+            color: #a0a0a0;
+        }
+        
+        .vote-status.voted {
+            color: #4caf50;
+        }
+        
+        .vote-value {
+            font-size: 1.3em;
+            font-weight: 600;
+            color: #667eea;
+        }
+        
+        /* Statistics */
+        .stats-section {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            display: none;
+        }
+        
+        .stats-section.active {
+            display: block;
+        }
+        
+        .stats-section h3 {
+            margin-bottom: 15px;
+            color: #667eea;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 20px;
+        }
+        
+        .stat-item {
+            text-align: center;
+            background: rgba(255, 255, 255, 0.03);
+            padding: 15px;
+            border-radius: 10px;
+        }
+        
+        .stat-label {
+            color: #a0a0a0;
+            font-size: 0.9em;
+            margin-bottom: 5px;
+        }
+        
+        .stat-value {
+            font-size: 2em;
+            font-weight: 600;
+            color: #667eea;
+        }
+        
+        /* Facilitator Controls */
+        .facilitator-controls {
+            background: rgba(255, 215, 0, 0.1);
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            border: 2px solid rgba(255, 215, 0, 0.3);
+        }
+        
+        .facilitator-controls h3 {
+            margin-bottom: 15px;
+            color: #ffd700;
+        }
+        
+        .control-buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .story-queue {
+            margin-top: 20px;
+        }
+        
+        .story-queue-input {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .story-queue-input input {
+            flex: 1;
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            color: white;
+        }
+        
+        .queue-list {
+            margin-top: 15px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        
+        .queue-item {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .queue-item.current {
+            border: 2px solid #667eea;
+        }
+        
+        .hidden {
+            display: none !important;
+        }
+        
+        /* Consensus Indicator */
+        .consensus-indicator {
+            text-align: center;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            font-weight: 600;
+            font-size: 1.1em;
+        }
+        
+        .consensus-indicator.consensus {
+            background: rgba(76, 175, 80, 0.2);
+            color: #4caf50;
+            border: 2px solid #4caf50;
+        }
+        
+        .consensus-indicator.no-consensus {
+            background: rgba(255, 107, 107, 0.2);
+            color: #ff6b6b;
+            border: 2px solid #ff6b6b;
+        }
+        
+        .error-message {
+            color: #ff6b6b;
+            background: rgba(255, 107, 107, 0.1);
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            border: 1px solid #ff6b6b;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Firebase Setup Page -->
+        <div id="setupPage" class="setup-page">
+            <div class="setup-box">
+                <h2>🔧 Firebase Configuration</h2>
+                <p>
+                    This Planning Poker tool uses Firebase for real-time collaboration. 
+                    To get started, you need to paste your Firebase configuration below.
+                </p>
+                <p>
+                    <strong>Don't have Firebase set up yet?</strong> Follow these steps:
+                </p>
+                <ol style="color: #a0a0a0; margin-left: 20px; line-height: 1.8;">
+                    <li>Go to <a href="https://console.firebase.google.com/" target="_blank" style="color: #667eea;">Firebase Console</a></li>
+                    <li>Create a new project (or use existing)</li>
+                    <li>Click "Add app" → Web (</>) icon</li>
+                    <li>Register your app with a nickname</li>
+                    <li>Copy the <code>firebaseConfig</code> object</li>
+                    <li>Enable Realtime Database in Build → Realtime Database</li>
+                    <li>Set rules to test mode (public read/write for now)</li>
+                </ol>
+                
+                <div class="config-form">
+                    <label style="color: #a0a0a0; display: block; margin-bottom: 10px;">
+                        Paste Firebase Config (JSON format):
+                    </label>
+                    <textarea id="firebaseConfigInput" placeholder='{
+  "apiKey": "...",
+  "authDomain": "...",
+  "databaseURL": "...",
+  "projectId": "...",
+  "storageBucket": "...",
+  "messagingSenderId": "...",
+  "appId": "..."
+}'></textarea>
+                    <div id="configError" class="error-message hidden"></div>
+                    <button class="btn btn-primary" style="margin-top: 15px;" onclick="saveFirebaseConfig()">
+                        Save & Continue
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Landing Page -->
+        <div id="landing" class="landing">
+            <h1>🎴 Planning Poker</h1>
+            <p>Collaborative story point estimation for agile teams</p>
+            <div class="landing-buttons">
+                <button class="btn btn-primary" onclick="showCreateModal()">Create Session</button>
+                <button class="btn btn-secondary" onclick="showJoinModal()">Join Session</button>
+            </div>
+        </div>
+        
+        <!-- Create Session Modal -->
+        <div id="createModal" class="modal">
+            <div class="modal-content">
+                <h2>Create Session</h2>
+                <div class="form-group">
+                    <label>Your Name</label>
+                    <input type="text" id="createName" placeholder="Enter your name">
+                </div>
+                <div class="form-group">
+                    <label>Scale Type</label>
+                    <select id="scaleType">
+                        <option value="fibonacci">Fibonacci (1, 2, 3, 5, 8, 13, 21)</option>
+                        <option value="tshirt">T-Shirt (XS, S, M, L, XL, XXL)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Timer Duration (seconds)</label>
+                    <select id="timerDuration">
+                        <option value="30">30 seconds</option>
+                        <option value="60" selected>60 seconds</option>
+                        <option value="90">90 seconds</option>
+                        <option value="120">120 seconds</option>
+                    </select>
+                </div>
+                <div style="display: flex; gap: 10px;">
+                    <button class="btn btn-primary" onclick="createSession()">Create</button>
+                    <button class="btn btn-secondary" onclick="hideModals()">Cancel</button>
+                </div>
+                
+                <div id="qrCodeSection" class="hidden">
+                    <div class="qr-code-container">
+                        <h3 style="color: #333; margin-bottom: 10px;">Scan to Join Session</h3>
+                        <canvas id="qrCanvas"></canvas>
+                        <div class="share-url" id="shareUrl"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Join Session Modal -->
+        <div id="joinModal" class="modal">
+            <div class="modal-content">
+                <h2>Join Session</h2>
+                <div class="form-group">
+                    <label>Session Code</label>
+                    <input type="text" id="joinCode" placeholder="Enter session code">
+                </div>
+                <div class="form-group">
+                    <label>Your Name</label>
+                    <input type="text" id="joinName" placeholder="Enter your name">
+                </div>
+                <div style="display: flex; gap: 10px;">
+                    <button class="btn btn-primary" onclick="joinSession()">Join</button>
+                    <button class="btn btn-secondary" onclick="hideModals()">Cancel</button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Game Interface -->
+        <div id="gameContainer" class="game-container">
+            <div class="header">
+                <div class="session-info">
+                    <div class="session-code">Session: <span id="sessionCodeDisplay"></span></div>
+                    <div id="facilitatorBadge" class="facilitator-badge hidden">Facilitator</div>
+                </div>
+                <div class="settings-controls">
+                    <select id="scaleSwitch" class="hidden" onchange="changeScale()">
+                        <option value="fibonacci">Fibonacci</option>
+                        <option value="tshirt">T-Shirt</option>
+                    </select>
+                    <button class="btn btn-secondary btn-small" onclick="leaveSession()">Leave Session</button>
+                </div>
+            </div>
+            
+            <!-- Story Display -->
+            <div class="story-section">
+                <div class="story-number" id="storyNumber">Story #1</div>
+                <div class="story-text" id="storyText">Waiting for facilitator to add stories...</div>
+                <div id="timerDisplay" class="timer-display hidden">60</div>
+            </div>
+            
+            <!-- Facilitator Controls -->
+            <div id="facilitatorControls" class="facilitator-controls hidden">
+                <h3>⚡ Facilitator Controls</h3>
+                <div class="control-buttons">
+                    <button class="btn btn-primary btn-small" onclick="revealVotes()">🎴 Reveal Votes</button>
+                    <button class="btn btn-secondary btn-small" onclick="nextStory()">➡️ Next Story</button>
+                    <button class="btn btn-secondary btn-small" onclick="startTimer()">⏱️ Start Timer</button>
+                    <button class="btn btn-secondary btn-small" onclick="stopTimer()">⏹️ Stop Timer</button>
+                    <button class="btn btn-secondary btn-small" onclick="clearVotes()">🔄 Clear Votes</button>
+                    <button class="btn btn-secondary btn-small" onclick="showQRCode()">📱 Show QR Code</button>
+                </div>
+                
+                <div class="story-queue">
+                    <h4>Story Queue</h4>
+                    <div class="story-queue-input">
+                        <input type="text" id="newStoryInput" placeholder="Enter story description...">
+                        <button class="btn btn-primary btn-small" onclick="addStory()">Add Story</button>
+                    </div>
+                    <div id="queueList" class="queue-list"></div>
+                </div>
+            </div>
+            
+            <!-- Voting Cards -->
+            <div id="votingSection" class="voting-section">
+                <h3>Select Your Estimate</h3>
+                <div id="cardsContainer" class="cards-container"></div>
+            </div>
+            
+            <!-- Participants -->
+            <div class="participants-section">
+                <h3>Participants (<span id="participantCount">0</span>)</h3>
+                <div id="participantsGrid" class="participants-grid"></div>
+            </div>
+            
+            <!-- Statistics -->
+            <div id="statsSection" class="stats-section">
+                <h3>📊 Voting Statistics</h3>
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <div class="stat-label">Average</div>
+                        <div class="stat-value" id="statAverage">-</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Mode</div>
+                        <div class="stat-value" id="statMode">-</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Spread</div>
+                        <div class="stat-value" id="statSpread">-</div>
+                    </div>
+                </div>
+                <div id="consensusIndicator" class="consensus-indicator hidden"></div>
+            </div>
+        </div>
+    </div>
+    
+    <audio id="revealSound" preload="auto">
+        <source src="data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSuBzvLZiTYIG2m98OScTgwOUKnl87RgGwU7k9n1ynUrBSh+zPDeij0JGGe68O2WSBANVKzn9LJiGgU+ltv1x3MoBSV6y/Ddi0EKFFK06/CsWRQKRqDl9L1nIAUs" type="audio/wav">
+    </audio>
+    
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+    
+    <!-- QR Code Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    
+    <script>
+        // Global state
+        let db = null;
+        let currentSession = null;
+        let currentUserId = null;
+        let isFacilitator = false;
+        let sessionListener = null;
+        let timerInterval = null;
+        
+        const SCALES = {
+            fibonacci: ['1', '2', '3', '5', '8', '13', '21', '?'],
+            tshirt: ['XS', 'S', 'M', 'L', 'XL', 'XXL', '?']
+        };
+        
+        // Utility functions
+        function generateSessionCode() {
+            return Math.random().toString(36).substring(2, 8).toUpperCase();
+        }
+        
+        function generateUserId() {
+            return 'user_' + Math.random().toString(36).substring(2, 15);
+        }
+        
+        // Firebase Configuration
+        function saveFirebaseConfig() {
+            const configText = document.getElementById('firebaseConfigInput').value.trim();
+            const errorDiv = document.getElementById('configError');
+            
+            try {
+                const firebaseConfig = JSON.parse(configText);
+                
+                // Validate required fields
+                if (!firebaseConfig.apiKey || !firebaseConfig.databaseURL) {
+                    throw new Error('Missing required fields (apiKey, databaseURL)');
+                }
+                
+                // Save to localStorage
+                localStorage.setItem('firebaseConfig', configText);
+                
+                // Initialize Firebase
+                initializeFirebase(firebaseConfig);
+                
+                // Show landing page
+                document.getElementById('setupPage').style.display = 'none';
+                document.getElementById('landing').classList.add('active');
+                
+            } catch (error) {
+                errorDiv.textContent = 'Invalid configuration: ' + error.message;
+                errorDiv.classList.remove('hidden');
+            }
+        }
+        
+        function initializeFirebase(config) {
+            try {
+                if (!firebase.apps.length) {
+                    firebase.initializeApp(config);
+                }
+                db = firebase.database();
+                console.log('Firebase initialized successfully');
+            } catch (error) {
+                console.error('Firebase initialization error:', error);
+                alert('Failed to initialize Firebase: ' + error.message);
+            }
+        }
+        
+        // Check for existing config on load
+        window.onload = function() {
+            // Check for auto-join via URL parameter
+            const urlParams = new URLSearchParams(window.location.search);
+            const autoJoinSession = urlParams.get('session');
+            
+            const savedConfig = localStorage.getItem('firebaseConfig');
+            if (savedConfig) {
+                try {
+                    const config = JSON.parse(savedConfig);
+                    initializeFirebase(config);
+                    document.getElementById('setupPage').style.display = 'none';
+                    document.getElementById('landing').classList.add('active');
+                    
+                    // Auto-join if session code in URL
+                    if (autoJoinSession) {
+                        document.getElementById('joinCode').value = autoJoinSession;
+                        showJoinModal();
+                    }
+                } catch (error) {
+                    console.error('Error loading saved config:', error);
+                }
+            }
+        };
+        
+        function showCreateModal() {
+            document.getElementById('createModal').classList.add('active');
+        }
+        
+        function showJoinModal() {
+            document.getElementById('joinModal').classList.add('active');
+        }
+        
+        function hideModals() {
+            document.getElementById('createModal').classList.remove('active');
+            document.getElementById('joinModal').classList.remove('active');
+        }
+        
+        // Session management
+        async function createSession() {
+            if (!db) {
+                alert('Firebase not initialized. Please configure Firebase first.');
+                return;
+            }
+            
+            const name = document.getElementById('createName').value.trim();
+            const scale = document.getElementById('scaleType').value;
+            const timer = parseInt(document.getElementById('timerDuration').value);
+            
+            if (!name) {
+                alert('Please enter your name');
+                return;
+            }
+            
+            const sessionCode = generateSessionCode();
+            currentUserId = generateUserId();
+            isFacilitator = true;
+            
+            const sessionData = {
+                sessionCode: sessionCode,
+                facilitatorId: currentUserId,
+                currentStoryIndex: 0,
+                stories: [],
+                participants: {},
+                settings: {
+                    scale: scale,
+                    timerSeconds: timer
+                },
+                revealed: false,
+                timerActive: false,
+                timerRemaining: timer
+            };
+            
+            sessionData.participants[currentUserId] = {
+                name: name,
+                vote: null
+            };
+            
+            try {
+                await db.ref('sessions/' + sessionCode).set(sessionData);
+                currentSession = sessionCode;
+                
+                // Generate QR Code
+                generateQRCode(sessionCode);
+                document.getElementById('qrCodeSection').classList.remove('hidden');
+                
+                // Don't hide modal yet, show QR code first
+                setTimeout(() => {
+                    if (confirm('QR Code generated! Click OK to enter session.')) {
+                        hideModals();
+                        showGameInterface();
+                        listenToSession();
+                    }
+                }, 500);
+                
+            } catch (error) {
+                alert('Error creating session: ' + error.message);
+            }
+        }
+        
+        function generateQRCode(sessionCode) {
+            const canvas = document.getElementById('qrCanvas');
+            const shareUrlDiv = document.getElementById('shareUrl');
+            
+            // Create join URL
+            const baseUrl = window.location.href.split('?')[0];
+            const joinUrl = `${baseUrl}?session=${sessionCode}`;
+            
+            shareUrlDiv.textContent = joinUrl;
+            
+            // Clear previous QR code
+            canvas.innerHTML = '';
+            
+            // Generate QR code
+            QRCode.toCanvas(canvas, joinUrl, {
+                width: 250,
+                margin: 2,
+                color: {
+                    dark: '#000000',
+                    light: '#ffffff'
+                }
+            }, function (error) {
+                if (error) console.error('QR Code generation error:', error);
+            });
+        }
+        
+        function showQRCode() {
+            if (!currentSession) return;
+            
+            // Show in modal
+            const modal = document.getElementById('createModal');
+            modal.classList.add('active');
+            
+            // Regenerate QR code
+            generateQRCode(currentSession);
+            document.getElementById('qrCodeSection').classList.remove('hidden');
+            
+            // Hide form elements
+            modal.querySelectorAll('.form-group').forEach(el => el.style.display = 'none');
+            modal.querySelector('.btn-primary').style.display = 'none';
+            modal.querySelector('.btn-secondary').textContent = 'Close';
+        }
+        
+        async function joinSession() {
+            if (!db) {
+                alert('Firebase not initialized. Please configure Firebase first.');
+                return;
+            }
+            
+            const code = document.getElementById('joinCode').value.trim().toUpperCase();
+            const name = document.getElementById('joinName').value.trim();
+            
+            if (!code || !name) {
+                alert('Please enter session code and your name');
+                return;
+            }
+            
+            try {
+                const snapshot = await db.ref('sessions/' + code).once('value');
+                
+                if (!snapshot.exists()) {
+                    alert('Session not found');
+                    return;
+                }
+                
+                currentUserId = generateUserId();
+                isFacilitator = false;
+                currentSession = code;
+                
+                // Add participant
+                await db.ref('sessions/' + code + '/participants/' + currentUserId).set({
+                    name: name,
+                    vote: null
+                });
+                
+                hideModals();
+                showGameInterface();
+                listenToSession();
+                
+            } catch (error) {
+                alert('Error joining session: ' + error.message);
+            }
+        }
+        
+        function showGameInterface() {
+            document.getElementById('landing').classList.remove('active');
+            document.getElementById('gameContainer').classList.add('active');
+            document.getElementById('sessionCodeDisplay').textContent = currentSession;
+            
+            if (isFacilitator) {
+                document.getElementById('facilitatorBadge').classList.remove('hidden');
+                document.getElementById('facilitatorControls').classList.remove('hidden');
+                document.getElementById('scaleSwitch').classList.remove('hidden');
+            }
+        }
+        
+        function listenToSession() {
+            if (!db || !currentSession) return;
+            
+            sessionListener = db.ref('sessions/' + currentSession).on('value', (snapshot) => {
+                const sessionData = snapshot.val();
+                if (sessionData) {
+                    updateUI(sessionData);
+                    
+                    // Handle timer for facilitator
+                    if (isFacilitator && sessionData.timerActive && sessionData.timerRemaining > 0) {
+                        if (!timerInterval) {
+                            timerInterval = setInterval(async () => {
+                                const currentSnapshot = await db.ref('sessions/' + currentSession).once('value');
+                                const currentData = currentSnapshot.val();
+                                
+                                if (currentData && currentData.timerActive && currentData.timerRemaining > 0) {
+                                    const newRemaining = currentData.timerRemaining - 1;
+                                    
+                                    await db.ref('sessions/' + currentSession).update({
+                                        timerRemaining: newRemaining,
+                                        timerActive: newRemaining > 0
+                                    });
+                                } else {
+                                    clearInterval(timerInterval);
+                                    timerInterval = null;
+                                }
+                            }, 1000);
+                        }
+                    } else {
+                        if (timerInterval) {
+                            clearInterval(timerInterval);
+                            timerInterval = null;
+                        }
+                    }
+                }
+            });
+        }
+        
+        // Voting
+        async function selectCard(value) {
+            if (!db || !currentSession || !currentUserId) return;
+            
+            try {
+                const snapshot = await db.ref('sessions/' + currentSession).once('value');
+                const sessionData = snapshot.val();
+                
+                if (sessionData && !sessionData.revealed) {
+                    await db.ref('sessions/' + currentSession + '/participants/' + currentUserId + '/vote').set(value);
+                }
+            } catch (error) {
+                console.error('Error selecting card:', error);
+            }
+        }
+        
+        // Facilitator actions
+        async function addStory() {
+            const input = document.getElementById('newStoryInput');
+            const storyText = input.value.trim();
+            
+            if (!storyText || !db || !currentSession) return;
+            
+            try {
+                const snapshot = await db.ref('sessions/' + currentSession + '/stories').once('value');
+                const stories = snapshot.val() || [];
+                
+                stories.push({
+                    text: storyText,
+                    estimates: {},
+                    revealed: false
+                });
+                
+                await db.ref('sessions/' + currentSession + '/stories').set(stories);
+                input.value = '';
+            } catch (error) {
+                console.error('Error adding story:', error);
+            }
+        }
+        
+        async function revealVotes() {
+            if (!db || !currentSession) return;
+            
+            try {
+                await db.ref('sessions/' + currentSession + '/revealed').set(true);
+                document.getElementById('revealSound').play();
+            } catch (error) {
+                console.error('Error revealing votes:', error);
+            }
+        }
+        
+        async function nextStory() {
+            if (!db || !currentSession) return;
+            
+            try {
+                const snapshot = await db.ref('sessions/' + currentSession).once('value');
+                const sessionData = snapshot.val();
+                
+                if (sessionData) {
+                    // Clear votes
+                    const updates = {
+                        revealed: false,
+                        currentStoryIndex: sessionData.currentStoryIndex + 1
+                    };
+                    
+                    // Clear all participant votes
+                    Object.keys(sessionData.participants).forEach(userId => {
+                        updates[`participants/${userId}/vote`] = null;
+                    });
+                    
+                    await db.ref('sessions/' + currentSession).update(updates);
+                }
+            } catch (error) {
+                console.error('Error moving to next story:', error);
+            }
+        }
+        
+        async function clearVotes() {
+            if (!db || !currentSession) return;
+            
+            try {
+                const snapshot = await db.ref('sessions/' + currentSession).once('value');
+                const sessionData = snapshot.val();
+                
+                if (sessionData) {
+                    const updates = { revealed: false };
+                    
+                    Object.keys(sessionData.participants).forEach(userId => {
+                        updates[`participants/${userId}/vote`] = null;
+                    });
+                    
+                    await db.ref('sessions/' + currentSession).update(updates);
+                }
+            } catch (error) {
+                console.error('Error clearing votes:', error);
+            }
+        }
+        
+        async function startTimer() {
+            if (!db || !currentSession) return;
+            
+            try {
+                const snapshot = await db.ref('sessions/' + currentSession).once('value');
+                const sessionData = snapshot.val();
+                
+                await db.ref('sessions/' + currentSession).update({
+                    timerActive: true,
+                    timerRemaining: sessionData.settings.timerSeconds
+                });
+            } catch (error) {
+                console.error('Error starting timer:', error);
+            }
+        }
+        
+        async function stopTimer() {
+            if (!db || !currentSession) return;
+            
+            try {
+                await db.ref('sessions/' + currentSession + '/timerActive').set(false);
+            } catch (error) {
+                console.error('Error stopping timer:', error);
+            }
+        }
+        
+        async function changeScale() {
+            if (!db || !currentSession) return;
+            
+            const newScale = document.getElementById('scaleSwitch').value;
+            
+            try {
+                await db.ref('sessions/' + currentSession + '/settings/scale').set(newScale);
+            } catch (error) {
+                console.error('Error changing scale:', error);
+            }
+        }
+        
+        // UI Updates
+        function updateUI(sessionData) {
+            if (!sessionData) return;
+            
+            // Update scale selector
+            if (isFacilitator) {
+                document.getElementById('scaleSwitch').value = sessionData.settings.scale;
+            }
+            
+            // Update cards
+            const scale = SCALES[sessionData.settings.scale];
+            const container = document.getElementById('cardsContainer');
+            container.innerHTML = '';
+            
+            const myVote = sessionData.participants[currentUserId]?.vote;
+            
+            scale.forEach(value => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                if (myVote === value) {
+                    card.classList.add('selected');
+                }
+                if (sessionData.revealed) {
+                    card.classList.add('disabled');
+                }
+                card.textContent = value;
+                card.onclick = () => selectCard(value);
+                container.appendChild(card);
+            });
+            
+            // Update story display
+            const currentStory = sessionData.stories[sessionData.currentStoryIndex];
+            if (currentStory) {
+                document.getElementById('storyNumber').textContent = `Story #${sessionData.currentStoryIndex + 1}`;
+                document.getElementById('storyText').textContent = currentStory.text;
+            } else {
+                document.getElementById('storyNumber').textContent = `Story #${sessionData.currentStoryIndex + 1}`;
+                document.getElementById('storyText').textContent = 'Waiting for facilitator to add stories...';
+            }
+            
+            // Update timer
+            if (sessionData.timerActive) {
+                document.getElementById('timerDisplay').classList.remove('hidden');
+                document.getElementById('timerDisplay').textContent = sessionData.timerRemaining;
+                
+                if (sessionData.timerRemaining <= 10) {
+                    document.getElementById('timerDisplay').classList.add('warning');
+                } else {
+                    document.getElementById('timerDisplay').classList.remove('warning');
+                }
+            } else {
+                document.getElementById('timerDisplay').classList.add('hidden');
+            }
+            
+            // Update participants
+            const participantsGrid = document.getElementById('participantsGrid');
+            participantsGrid.innerHTML = '';
+            
+            let participantCount = 0;
+            Object.keys(sessionData.participants).forEach(userId => {
+                const participant = sessionData.participants[userId];
+                participantCount++;
+                
+                const participantDiv = document.createElement('div');
+                participantDiv.className = 'participant';
+                
+                if (participant.vote !== null) {
+                    participantDiv.classList.add('voted');
+                }
+                
+                const nameDiv = document.createElement('div');
+                nameDiv.className = 'participant-name';
+                nameDiv.textContent = participant.name;
+                if (userId === sessionData.facilitatorId) {
+                    nameDiv.textContent += ' ⭐';
+                }
+                
+                const statusDiv = document.createElement('div');
+                
+                if (sessionData.revealed) {
+                    statusDiv.className = 'vote-value';
+                    statusDiv.textContent = participant.vote !== null ? participant.vote : '-';
+                } else {
+                    statusDiv.className = 'vote-status';
+                    if (participant.vote !== null) {
+                        statusDiv.textContent = '✓ Voted';
+                        statusDiv.classList.add('voted');
+                    } else {
+                        statusDiv.textContent = 'Waiting...';
+                    }
+                }
+                
+                participantDiv.appendChild(nameDiv);
+                participantDiv.appendChild(statusDiv);
+                participantsGrid.appendChild(participantDiv);
+            });
+            
+            document.getElementById('participantCount').textContent = participantCount;
+            
+            // Update statistics
+            if (sessionData.revealed) {
+                document.getElementById('statsSection').classList.add('active');
+                calculateStatistics(sessionData);
+            } else {
+                document.getElementById('statsSection').classList.remove('active');
+            }
+            
+            // Update story queue
+            if (isFacilitator && sessionData.stories) {
+                const queueList = document.getElementById('queueList');
+                queueList.innerHTML = '';
+                
+                sessionData.stories.forEach((story, index) => {
+                    const queueItem = document.createElement('div');
+                    queueItem.className = 'queue-item';
+                    if (index === sessionData.currentStoryIndex) {
+                        queueItem.classList.add('current');
+                    }
+                    queueItem.textContent = `${index + 1}. ${story.text}`;
+                    queueList.appendChild(queueItem);
+                });
+            }
+        }
+        
+        function calculateStatistics(sessionData) {
+            const votes = Object.values(sessionData.participants)
+                .map(p => p.vote)
+                .filter(v => v !== null && v !== '?');
+            
+            if (votes.length === 0) {
+                document.getElementById('statAverage').textContent = '-';
+                document.getElementById('statMode').textContent = '-';
+                document.getElementById('statSpread').textContent = '-';
+                return;
+            }
+            
+            const scale = sessionData.settings.scale;
+            let numericVotes = [];
+            
+            if (scale === 'fibonacci') {
+                numericVotes = votes.map(v => parseInt(v)).filter(v => !isNaN(v));
+                
+                if (numericVotes.length > 0) {
+                    const avg = numericVotes.reduce((a, b) => a + b, 0) / numericVotes.length;
+                    document.getElementById('statAverage').textContent = avg.toFixed(1);
+                    
+                    const min = Math.min(...numericVotes);
+                    const max = Math.max(...numericVotes);
+                    document.getElementById('statSpread').textContent = `${min}-${max}`;
+                } else {
+                    document.getElementById('statAverage').textContent = '-';
+                    document.getElementById('statSpread').textContent = '-';
+                }
+            } else {
+                document.getElementById('statAverage').textContent = 'N/A';
+                document.getElementById('statSpread').textContent = `${votes[0]}-${votes[votes.length-1]}`;
+            }
+            
+            // Mode
+            const frequency = {};
+            votes.forEach(v => {
+                frequency[v] = (frequency[v] || 0) + 1;
+            });
+            
+            let maxFreq = 0;
+            let mode = null;
+            Object.keys(frequency).forEach(value => {
+                if (frequency[value] > maxFreq) {
+                    maxFreq = frequency[value];
+                    mode = value;
+                }
+            });
+            
+            document.getElementById('statMode').textContent = mode || '-';
+            
+            // Consensus
+            const uniqueVotes = new Set(votes);
+            const consensusDiv = document.getElementById('consensusIndicator');
+            consensusDiv.classList.remove('hidden');
+            
+            if (uniqueVotes.size === 1) {
+                consensusDiv.className = 'consensus-indicator consensus';
+                consensusDiv.textContent = '✓ Consensus Reached!';
+            } else if (uniqueVotes.size <= 2) {
+                consensusDiv.className = 'consensus-indicator consensus';
+                consensusDiv.textContent = '≈ Near Consensus';
+            } else {
+                consensusDiv.className = 'consensus-indicator no-consensus';
+                consensusDiv.textContent = '⚠ No Consensus - Discussion Needed';
+            }
+        }
+        
+        function leaveSession() {
+            if (sessionListener && db && currentSession) {
+                db.ref('sessions/' + currentSession).off('value', sessionListener);
+            }
+            
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+            
+            currentSession = null;
+            currentUserId = null;
+            isFacilitator = false;
+            
+            document.getElementById('gameContainer').classList.remove('active');
+            document.getElementById('landing').classList.add('active');
+        }
+    </script>
+</body>
+</html>
